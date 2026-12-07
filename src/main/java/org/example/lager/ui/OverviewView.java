@@ -13,6 +13,10 @@ import java.util.List;
 
 public class OverviewView extends VBox {
 
+    private static final String NUMBER_STYLE = "-fx-font-size: 32px; -fx-text-fill: " + UiTheme.TEXT_DARK + ";";
+    private static final String WARNING_NUMBER_STYLE =
+            "-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: " + UiTheme.DANGER_RED + ";";
+
     private final Label totalItemsLabel = new Label("0");
     private final Label totalStoragesLabel = new Label("0");
     private final Label belowMinLabel = new Label("0");
@@ -22,11 +26,11 @@ public class OverviewView extends VBox {
 
         HBox header = UiTheme.createPageHeader("Overview");
 
-        VBox itemsCard = createStatCard("Items", totalItemsLabel);
-        VBox storagesCard = createStatCard("Storages", totalStoragesLabel);
-        VBox belowMinCard = createStatCard("Below MinInventory", belowMinLabel);
-
-        HBox cardsRow = new HBox(24, itemsCard, storagesCard, belowMinCard);
+        HBox cardsRow = new HBox(24,
+                createStatCard("Items", totalItemsLabel),
+                createStatCard("Storages", totalStoragesLabel),
+                createStatCard("Below MinInventory", belowMinLabel)
+        );
         cardsRow.setAlignment(Pos.CENTER_LEFT);
 
         VBox content = new VBox(24, cardsRow);
@@ -39,37 +43,27 @@ public class OverviewView extends VBox {
 
     public void updateStats(List<Item> items, List<Storage> storages) {
         long belowMinCount = items.stream()
-                .filter(item -> item.getQuantity() < item.getMinInventory())
+                .filter(Item::isBelowMinInventory)
                 .count();
 
         totalItemsLabel.setText(String.valueOf(items.size()));
         totalStoragesLabel.setText(String.valueOf(storages.size()));
         belowMinLabel.setText(String.valueOf(belowMinCount));
 
-        if (belowMinCount > 0) {
-            belowMinLabel.setStyle("-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: " + UiTheme.DANGER_RED + ";");
-        } else {
-            belowMinLabel.setStyle("-fx-font-size: 32px; -fx-text-fill: " + UiTheme.TEXT_DARK + ";");
-        }
+        belowMinLabel.setStyle(belowMinCount > 0 ? WARNING_NUMBER_STYLE : NUMBER_STYLE);
     }
 
-    private VBox createStatCard(String title, Label countLabel) {
-        Label titleLbl = new Label(title);
-        titleLbl.setStyle("-fx-font-size: 13px; -fx-text-fill: " + UiTheme.TEXT_MUTED + ";");
+    private VBox createStatCard(String title, Label numberLabel) {
+        Label titleLabel = new Label(title);
+        titleLabel.setStyle("-fx-font-size: 13px; -fx-text-fill: " + UiTheme.TEXT_MUTED + ";");
 
-        countLabel.setStyle("-fx-font-size: 32px; -fx-text-fill: " + UiTheme.TEXT_DARK + ";");
+        numberLabel.setStyle(NUMBER_STYLE);
 
-        VBox card = new VBox(8, titleLbl, countLabel);
+        VBox card = new VBox(8, titleLabel, numberLabel);
         card.setPadding(new Insets(18, 22, 18, 22));
         card.setPrefWidth(235);
         card.setPrefHeight(115);
-        card.setStyle(
-                "-fx-background-color: " + UiTheme.SURFACE_WHITE + ";" +
-                        "-fx-border-color: " + UiTheme.BORDER_DARK + ";" +
-                        "-fx-border-width: 1;" +
-                        "-fx-border-radius: 14;" +
-                        "-fx-background-radius: 14;"
-        );
+        card.setStyle(UiTheme.CARD_STYLE);
         return card;
     }
 }

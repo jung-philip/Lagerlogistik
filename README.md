@@ -1,18 +1,25 @@
-# Lagerlogistik (JavaFX + SQLite)
+# Lagerlogistik
 
-Eine schlanke Desktop-Anwendung zur Verwaltung von Lagerbeständen auf Basis von **JavaFX** und **SQLite**. Artikel werden über eine Artikelnummer (**SKU**), eine **Artikelbezeichnung** und eine **Menge** erfasst, aktualisiert und in einer übersichtlichen Liste angezeigt.
+Desktop-Anwendung zur Verwaltung von Lagerbeständen (JavaFX + SQLite).
 
-## Funktionen
+## Voraussetzungen
 
-- **Bestand erfassen & aktualisieren:** Eingabe von SKU, Artikelbezeichnung und Menge über das Formular und Speichern per Button oder `Enter`-Taste.
-- **Persistente Speicherung:** Lokale Speicherung aller Artikeldaten in einer SQLite-Datenbank (`lager.db`).
-- **Live-Aktualisierung:** Automatische Aktualisierung der Bestandsliste (`ListView`) nach jeder Buchung.
-- **Fehlerbehandlung:** Visuelle Fehlermeldungen (`Alert`-Dialoge) bei unvollständigen Eingaben, ungültigen Zahlenwerten oder Datenbankfehlern.
-- **Komfortable Bedienung:** Übernahme von SKU und Bezeichnung durch Klick auf einen Eintrag in der Liste sowie sauberes Schließen der Datenbankverbindung beim Beenden der App.
+- Java JDK 20 oder neuer
+- Maven (oder IntelliJ IDEA, das Maven mitbringt)
+- Internetverbindung beim ersten Start (Maven lädt JavaFX und den SQLite-Treiber)
 
-## Projektstruktur
+## Starten
 
-```text
-src/main/java/org/example/lager/
-├── StorageApp.java   # JavaFX-Frontend und UI-Steuerung
-└── Database.java     # SQLite-Zugriff und Tabellenverwaltung
+**IntelliJ IDEA**
+
+1. Ordner `Lagerlogistik` über *File → Open* öffnen.
+2. Im Maven-Fenster rechts *Plugins → javafx → javafx:run* doppelklicken.
+
+**Kommandozeile**
+s
+```bash
+cd Lagerlogistik
+mvn clean javafx:run
+```
+
+Die Anwendung immer aus dem Projektordner starten, da dort die Datenbank `database.db` liegt.

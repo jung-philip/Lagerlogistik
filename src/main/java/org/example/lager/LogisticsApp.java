@@ -53,14 +53,14 @@ public class LogisticsApp extends Application {
         refreshData();
 
         switch (page) {
+            case OVERVIEW -> layoutRoot.setCenter(overviewView);
             case ITEMS -> layoutRoot.setCenter(itemsView);
             case STORAGES -> layoutRoot.setCenter(storagesView);
-            case OVERVIEW -> layoutRoot.setCenter(overviewView);
         }
     }
 
-    private void openItemOverlay(Item item, boolean focusStock) {
-        itemEditOverlay.open(item, focusStock);
+    private void openItemOverlay(Item item, boolean focusQuantity) {
+        itemEditOverlay.open(item, focusQuantity);
     }
 
     private void refreshData() {

@@ -8,7 +8,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -39,8 +38,17 @@ public class ItemsView extends VBox {
 
     private final ObservableList<Item> itemList = FXCollections.observableArrayList();
     private final ObservableList<Storage> storageList = FXCollections.observableArrayList();
-    private final Map<Integer, BooleanProperty> selectionMap = new HashMap<>();
+
+    private final Map<Integer, BooleanProperty> checkedByItemId = new HashMap<>();
+
     private final Label itemCountLabel = new Label("Total Items: 0");
+
+    private final TextField nameField = new TextField();
+    private final TextField quantityField = new TextField();
+    private final TextField minInventoryField = new TextField();
+    private final ComboBox<Storage> storageCombo = UiTheme.createStorageComboBox(storageList);
+
+    private final ComboBox<Storage> bulkStorageCombo = UiTheme.createStorageComboBox(storageList);
 
     public ItemsView(ItemRepository itemRepository,
                      Runnable onDataChanged,
@@ -51,24 +59,17 @@ public class ItemsView extends VBox {
 
         setStyle("-fx-background-color: " + UiTheme.MAIN_BG + ";");
 
-        HBox header = UiTheme.createPageHeader("Items");
-
-        itemCountLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + UiTheme.TEXT_DARK + ";");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox infoBar = new HBox(12, spacer, itemCountLabel);
-        infoBar.setAlignment(Pos.CENTER_LEFT);
-
-        HBox addForm = createAddItemForm();
-        TableView<Item> table = createItemTable();
-        HBox bulkBar = createBulkActionsBar();
-
-        VBox content = new VBox(14, infoBar, addForm, table, bulkBar);
+        VBox content = new VBox(14,
+                createInfoBar(),
+                createAddItemForm(),
+                createItemTable(),
+                createBulkActionsBar()
+        );
         content.setPadding(new Insets(20, 24, 20, 24));
         content.setStyle("-fx-background-color: " + UiTheme.MAIN_BG + ";");
         VBox.setVgrow(content, Priority.ALWAYS);
 
-        getChildren().addAll(header, content);
+        getChildren().addAll(UiTheme.createPageHeader("Items"), content);
     }
 
     public void setData(List<Item> items, List<Storage> storages) {
@@ -77,56 +78,69 @@ public class ItemsView extends VBox {
         itemCountLabel.setText("Total Items: " + items.size());
     }
 
+    private HBox createInfoBar() {
+        itemCountLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: " + UiTheme.TEXT_DARK + ";");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox infoBar = new HBox(12, spacer, itemCountLabel);
+        infoBar.setAlignment(Pos.CENTER_LEFT);
+        return infoBar;
+    }
+
     private HBox createAddItemForm() {
-        TextField nameField = new TextField();
         nameField.setPromptText("Name");
         nameField.setPrefWidth(175);
 
-        TextField quantityField = new TextField();
         quantityField.setPromptText("Quantity");
         quantityField.setPrefWidth(95);
 
-        TextField minInvField = new TextField();
-        minInvField.setPromptText("MinInventory");
-        minInvField.setPrefWidth(115);
+        minInventoryField.setPromptText("MinInventory");
+        minInventoryField.setPrefWidth(115);
 
-        ComboBox<Storage> storageCombo = UiTheme.createStorageComboBox(storageList);
         storageCombo.setPromptText("Storage");
 
-        Button addBtn = UiTheme.createPrimaryButton("Add Item");
-        addBtn.setOnAction(e -> {
-            try {
-                String name = nameField.getText().trim();
-                if (name.isEmpty()) {
-                    showAlert("Validation Error", "Please enter an item name.");
-                    return;
-                }
-                int quantity = Integer.parseInt(quantityField.getText().trim());
-                int minInventory = Integer.parseInt(minInvField.getText().trim());
+        Button addButton = UiTheme.createPrimaryButton("Add Item");
+        addButton.setOnAction(e -> handleAddItem());
 
-                Item item = new Item();
-                item.setName(name);
-                item.setQuantity(quantity);
-                item.setMinInventory(minInventory);
-                item.setStorage(storageCombo.getValue());
-
-                if (itemRepository.insert(item)) {
-                    nameField.clear();
-                    quantityField.clear();
-                    minInvField.clear();
-                    storageCombo.getSelectionModel().clearSelection();
-                    onDataChanged.run();
-                } else {
-                    showAlert("Database Error", "Could not insert item.");
-                }
-            } catch (NumberFormatException ex) {
-                showAlert("Input Error", "Quantity and MinInventory must be valid integers.");
-            }
-        });
-
-        HBox form = new HBox(8, nameField, quantityField, minInvField, storageCombo, addBtn);
+        HBox form = new HBox(8, nameField, quantityField, minInventoryField, storageCombo, addButton);
         form.setAlignment(Pos.CENTER_LEFT);
         return form;
+    }
+
+    private void handleAddItem() {
+        String name = nameField.getText().trim();
+        if (name.isEmpty()) {
+            UiTheme.showInfo("Validation Error", "Please enter an item name.");
+            return;
+        }
+
+        int quantity;
+        int minInventory;
+        try {
+            quantity = Integer.parseInt(quantityField.getText().trim());
+            minInventory = Integer.parseInt(minInventoryField.getText().trim());
+        } catch (NumberFormatException ex) {
+            UiTheme.showInfo("Input Error", "Quantity and MinInventory must be valid integers.");
+            return;
+        }
+
+        Item newItem = new Item(name, quantity, storageCombo.getValue(), minInventory);
+
+        if (itemRepository.insert(newItem)) {
+            clearAddItemForm();
+            onDataChanged.run();
+        } else {
+            UiTheme.showInfo("Database Error", "Could not insert item.");
+        }
+    }
+
+    private void clearAddItemForm() {
+        nameField.clear();
+        quantityField.clear();
+        minInventoryField.clear();
+        storageCombo.getSelectionModel().clearSelection();
     }
 
     private TableView<Item> createItemTable() {
@@ -135,60 +149,94 @@ public class ItemsView extends VBox {
         table.setStyle("-fx-background-color: transparent; -fx-table-cell-border-color: transparent;");
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        TableColumn<Item, Boolean> selectCol = new TableColumn<>("Select");
-        selectCol.setPrefWidth(65);
-        selectCol.setCellValueFactory(c -> getSelectionProperty(c.getValue().getId()));
-        selectCol.setCellFactory(CheckBoxTableCell.forTableColumn(selectCol));
+        table.getColumns().addAll(
+                createSelectColumn(),
+                createIdColumn(),
+                createNameColumn(),
+                createQuantityColumn(),
+                createMinInventoryColumn(),
+                createStorageColumn(),
+                createEditColumn()
+        );
+        table.setRowFactory(tableView -> createClickableRow());
+        return table;
+    }
 
-        TableColumn<Item, Number> idCol = new TableColumn<>("ID");
-        idCol.setPrefWidth(60);
-        idCol.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getId()));
+    private TableColumn<Item, Boolean> createSelectColumn() {
+        TableColumn<Item, Boolean> column = new TableColumn<>("Select");
+        column.setPrefWidth(65);
+        column.setCellValueFactory(cell -> getCheckedProperty(cell.getValue().getId()));
+        column.setCellFactory(CheckBoxTableCell.forTableColumn(column));
+        return column;
+    }
 
-        TableColumn<Item, String> nameCol = new TableColumn<>("Name");
-        nameCol.setPrefWidth(200);
-        nameCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
+    private TableColumn<Item, Number> createIdColumn() {
+        TableColumn<Item, Number> column = new TableColumn<>("ID");
+        column.setPrefWidth(60);
+        column.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getId()));
+        return column;
+    }
 
-        TableColumn<Item, Number> qtyCol = new TableColumn<>("Quantity");
-        qtyCol.setPrefWidth(95);
-        qtyCol.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getQuantity()));
-        qtyCol.setCellFactory(col -> new TableCell<>() {
+    private TableColumn<Item, String> createNameColumn() {
+        TableColumn<Item, String> column = new TableColumn<>("Name");
+        column.setPrefWidth(200);
+        column.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getName()));
+        return column;
+    }
+
+    private TableColumn<Item, Number> createQuantityColumn() {
+        TableColumn<Item, Number> column = new TableColumn<>("Quantity");
+        column.setPrefWidth(95);
+        column.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getQuantity()));
+        column.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(Number value, boolean empty) {
                 super.updateItem(value, empty);
-                if (empty || value == null || getTableRow() == null || getTableRow().getItem() == null) {
+
+                Item item = (getTableRow() == null) ? null : getTableRow().getItem();
+                if (empty || value == null || item == null) {
                     setText(null);
                     setStyle("");
                     return;
                 }
-                Item current = getTableRow().getItem();
+
                 setText(String.valueOf(value.intValue()));
-                if (current.getQuantity() < current.getMinInventory()) {
+                if (item.isBelowMinInventory()) {
                     setStyle("-fx-text-fill: " + UiTheme.DANGER_RED + "; -fx-font-weight: bold;");
                 } else {
                     setStyle("-fx-text-fill: " + UiTheme.TEXT_DARK + ";");
                 }
             }
         });
+        return column;
+    }
 
-        TableColumn<Item, Number> minCol = new TableColumn<>("MinInventory");
-        minCol.setPrefWidth(115);
-        minCol.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getMinInventory()));
+    private TableColumn<Item, Number> createMinInventoryColumn() {
+        TableColumn<Item, Number> column = new TableColumn<>("MinInventory");
+        column.setPrefWidth(115);
+        column.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getMinInventory()));
+        return column;
+    }
 
-        TableColumn<Item, String> storageCol = new TableColumn<>("Storage");
-        storageCol.setPrefWidth(210);
-        storageCol.setCellValueFactory(c -> {
-            Storage s = c.getValue().getStorage();
-            String label = (s != null) ? s.getName() + " (" + s.getLocation() + ")" : "Unassigned";
-            return new SimpleStringProperty(label);
+    private TableColumn<Item, String> createStorageColumn() {
+        TableColumn<Item, String> column = new TableColumn<>("Storage");
+        column.setPrefWidth(210);
+        column.setCellValueFactory(cell -> {
+            Storage storage = cell.getValue().getStorage();
+            String text = (storage != null) ? storage.getDisplayName() : "Unassigned";
+            return new SimpleStringProperty(text);
         });
+        return column;
+    }
 
-        TableColumn<Item, Void> editCol = new TableColumn<>("Edit");
-        editCol.setPrefWidth(90);
-        editCol.setCellFactory(col -> new TableCell<>() {
-            private final Button editBtn = UiTheme.createPrimaryButton("Edit");
+    private TableColumn<Item, Void> createEditColumn() {
+        TableColumn<Item, Void> column = new TableColumn<>("Edit");
+        column.setPrefWidth(90);
+        column.setCellFactory(col -> new TableCell<>() {
+            private final Button editButton = UiTheme.createPrimaryButton("Edit");
 
             {
-                editBtn.setOnAction(e -> {
+                editButton.setOnAction(e -> {
                     Item item = getTableView().getItems().get(getIndex());
                     onOpenItemOverlay.accept(item, false);
                 });
@@ -197,93 +245,88 @@ public class ItemsView extends VBox {
             @Override
             protected void updateItem(Void unused, boolean empty) {
                 super.updateItem(unused, empty);
-                setGraphic(empty ? null : editBtn);
+                setGraphic(empty ? null : editButton);
             }
         });
+        return column;
+    }
 
-        table.getColumns().addAll(selectCol, idCol, nameCol, qtyCol, minCol, storageCol, editCol);
+    private TableRow<Item> createClickableRow() {
+        TableRow<Item> row = new TableRow<>() {
+            @Override
+            protected void updateItem(Item item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setStyle("-fx-background-color: transparent;");
+                } else if (!isSelected()) {
+                    setStyle("-fx-background-color: " + UiTheme.MAIN_BG + "; -fx-border-color: #e2e2e2; -fx-border-width: 0 0 1 0;");
+                }
+            }
+        };
 
-        table.setRowFactory(tv -> {
-            TableRow<Item> row = new TableRow<>() {
-                @Override
-                protected void updateItem(Item item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty || item == null) {
-                        setStyle("-fx-background-color: transparent;");
-                    } else if (!isSelected()) {
-                        setStyle("-fx-background-color: " + UiTheme.MAIN_BG + "; -fx-border-color: #e2e2e2; -fx-border-width: 0 0 1 0;");
-                    }
-                }
-            };
-            row.setOnMouseClicked(event -> {
-                if (!row.isEmpty() && event.getClickCount() == 1) {
-                    onOpenItemOverlay.accept(row.getItem(), true);
-                }
-            });
-            return row;
+        row.setOnMouseClicked(event -> {
+            if (!row.isEmpty() && event.getClickCount() == 1) {
+                onOpenItemOverlay.accept(row.getItem(), true);
+            }
         });
-
-        return table;
+        return row;
     }
 
     private HBox createBulkActionsBar() {
-        ComboBox<Storage> bulkStorageCombo = UiTheme.createStorageComboBox(storageList);
         bulkStorageCombo.setPromptText("New Storage");
 
-        Button changeStorageBtn = UiTheme.createPrimaryButton("Change Storage");
-        changeStorageBtn.setOnAction(e -> {
-            List<Item> selected = getCheckedItems();
-            if (selected.isEmpty()) {
-                showAlert("Selection", "Please check at least one item.");
-                return;
-            }
-            Storage targetStorage = bulkStorageCombo.getValue();
-            for (Item item : selected) {
-                item.setStorage(targetStorage);
-                itemRepository.update(item);
-            }
-            clearChecks();
-            onDataChanged.run();
-        });
+        Button changeStorageButton = UiTheme.createPrimaryButton("Change Storage");
+        changeStorageButton.setOnAction(e -> handleChangeStorageOfChecked());
 
-        Button deleteSelectedBtn = UiTheme.createDangerButton("Delete Selected");
-        deleteSelectedBtn.setOnAction(e -> {
-            List<Item> selected = getCheckedItems();
-            if (selected.isEmpty()) {
-                showAlert("Selection", "Please check at least one item.");
-                return;
-            }
-            for (Item item : selected) {
-                itemRepository.delete(item.getId());
-            }
-            clearChecks();
-            onDataChanged.run();
-        });
+        Button deleteCheckedButton = UiTheme.createDangerButton("Delete Selected");
+        deleteCheckedButton.setOnAction(e -> handleDeleteChecked());
 
-        HBox bar = new HBox(10, new Label("Selected items:"), bulkStorageCombo, changeStorageBtn, deleteSelectedBtn);
+        HBox bar = new HBox(10, new Label("Selected items:"), bulkStorageCombo, changeStorageButton, deleteCheckedButton);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
 
-    private BooleanProperty getSelectionProperty(int itemId) {
-        return selectionMap.computeIfAbsent(itemId, k -> new SimpleBooleanProperty(false));
+    private void handleChangeStorageOfChecked() {
+        List<Item> checkedItems = getCheckedItems();
+        if (checkedItems.isEmpty()) {
+            UiTheme.showInfo("Selection", "Please check at least one item.");
+            return;
+        }
+
+        Storage targetStorage = bulkStorageCombo.getValue();
+        for (Item item : checkedItems) {
+            item.setStorage(targetStorage);
+            itemRepository.update(item);
+        }
+        clearChecks();
+        onDataChanged.run();
+    }
+
+    private void handleDeleteChecked() {
+        List<Item> checkedItems = getCheckedItems();
+        if (checkedItems.isEmpty()) {
+            UiTheme.showInfo("Selection", "Please check at least one item.");
+            return;
+        }
+
+        for (Item item : checkedItems) {
+            itemRepository.delete(item.getId());
+        }
+        clearChecks();
+        onDataChanged.run();
+    }
+
+    private BooleanProperty getCheckedProperty(int itemId) {
+        return checkedByItemId.computeIfAbsent(itemId, id -> new SimpleBooleanProperty(false));
     }
 
     private List<Item> getCheckedItems() {
         return itemList.stream()
-                .filter(item -> getSelectionProperty(item.getId()).get())
+                .filter(item -> getCheckedProperty(item.getId()).get())
                 .toList();
     }
 
     private void clearChecks() {
-        selectionMap.values().forEach(prop -> prop.set(false));
-    }
-
-    private void showAlert(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        checkedByItemId.values().forEach(checked -> checked.set(false));
     }
 }

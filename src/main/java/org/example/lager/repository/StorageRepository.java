@@ -1,6 +1,7 @@
 package org.example.lager.repository;
 
 import org.example.lager.Database;
+import org.example.lager.SqlQueries;
 import org.example.lager.model.Storage;
 
 import java.sql.Connection;
@@ -14,11 +15,8 @@ import java.util.List;
 public class StorageRepository {
 
     public boolean insert(Storage storage) {
-        String sql = "INSERT INTO Storage (Location, Name) VALUES (?, ?);";
-
         try (Connection conn = Database.connect();
-             PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
+             PreparedStatement pstmt = conn.prepareStatement(SqlQueries.STORAGE_INSERT, Statement.RETURN_GENERATED_KEYS)) {
             pstmt.setString(1, storage.getLocation());
             pstmt.setString(2, storage.getName());
 
@@ -39,11 +37,8 @@ public class StorageRepository {
     }
 
     public Storage findById(int id) {
-        String sql = "SELECT ID, Location, Name FROM Storage WHERE ID = ?;";
-
         try (Connection conn = Database.connect();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
+             PreparedStatement pstmt = conn.prepareStatement(SqlQueries.STORAGE_SELECT_BY_ID)) {
             pstmt.setInt(1, id);
 
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -59,12 +54,10 @@ public class StorageRepository {
 
     public List<Storage> findAll() {
         List<Storage> storages = new ArrayList<>();
-        String sql = "SELECT ID, Location, Name FROM Storage ORDER BY ID;";
 
         try (Connection conn = Database.connect();
              Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
+             ResultSet rs = stmt.executeQuery(SqlQueries.STORAGE_SELECT_ALL)) {
             while (rs.next()) {
                 storages.add(mapRow(rs));
             }
@@ -75,11 +68,8 @@ public class StorageRepository {
     }
 
     public boolean update(Storage storage) {
-        String sql = "UPDATE Storage SET Location = ?, Name = ? WHERE ID = ?;";
-
         try (Connection conn = Database.connect();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
+             PreparedStatement pstmt = conn.prepareStatement(SqlQueries.STORAGE_UPDATE)) {
             pstmt.setString(1, storage.getLocation());
             pstmt.setString(2, storage.getName());
             pstmt.setInt(3, storage.getId());
@@ -91,11 +81,8 @@ public class StorageRepository {
     }
 
     public boolean delete(int id) {
-        String sql = "DELETE FROM Storage WHERE ID = ?;";
-
         try (Connection conn = Database.connect();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
+             PreparedStatement pstmt = conn.prepareStatement(SqlQueries.STORAGE_DELETE)) {
             pstmt.setInt(1, id);
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -105,10 +92,10 @@ public class StorageRepository {
     }
 
     private Storage mapRow(ResultSet rs) throws SQLException {
-        Storage storage = new Storage();
-        storage.setId(rs.getInt("ID"));
-        storage.setLocation(rs.getString("Location"));
-        storage.setName(rs.getString("Name"));
-        return storage;
+        return new Storage(
+                rs.getInt("ID"),
+                rs.getString("Location"),
+                rs.getString("Name")
+        );
     }
 }

@@ -41,6 +41,10 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>org.example.lager.Launcher</mainClass>
+                    <options>
+                        <option>--enable-native-access=javafx.graphics,ALL-UNNAMED</option>
+                        <option>--sun-misc-unsafe-memory-access=allow</option>
+                    </options>
                 </configuration>
             </plugin>
         </plugins>
