@@ -3,6 +3,7 @@ package org.example.lager.ui;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -11,6 +12,9 @@ import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
 import org.example.lager.model.Storage;
 
+/**
+ * Farben, Stile und wiederverwendbare UI-Bausteine.
+ */
 public final class UiTheme {
 
     public static final String SIDEBAR_BG = "#424242";
@@ -23,50 +27,40 @@ public final class UiTheme {
     public static final String TEXT_MUTED = "#666666";
     public static final String DANGER_RED = "#d32f2f";
 
-    public static final String NAV_IDLE_STYLE =
-            "-fx-background-color: transparent;" +
-                    "-fx-text-fill: #e0e0e0;" +
-                    "-fx-font-size: 13px;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-background-radius: 6;" +
-                    "-fx-padding: 8 12 8 12;" +
-                    "-fx-cursor: hand;";
+    public static final String NAV_IDLE_STYLE = navStyle("transparent", "#e0e0e0");
+    public static final String NAV_HOVER_STYLE = navStyle(SIDEBAR_HOVER, "#ffffff");
+    public static final String NAV_ACTIVE_STYLE = navStyle(ACCENT_SLATE, "#ffffff");
 
-    public static final String NAV_HOVER_STYLE =
-            "-fx-background-color: " + SIDEBAR_HOVER + ";" +
-                    "-fx-text-fill: #ffffff;" +
-                    "-fx-font-size: 13px;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-background-radius: 6;" +
-                    "-fx-padding: 8 12 8 12;" +
-                    "-fx-cursor: hand;";
+    public static final String PRIMARY_BTN_STYLE = buttonStyle(ACCENT_SLATE);
+    public static final String DANGER_BTN_STYLE = buttonStyle(DANGER_RED);
 
-    public static final String NAV_ACTIVE_STYLE =
-            "-fx-background-color: " + ACCENT_SLATE + ";" +
-                    "-fx-text-fill: #ffffff;" +
-                    "-fx-font-size: 13px;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-background-radius: 6;" +
-                    "-fx-padding: 8 12 8 12;" +
-                    "-fx-cursor: hand;";
-
-    public static final String PRIMARY_BTN_STYLE =
-            "-fx-background-color: " + ACCENT_SLATE + ";" +
-                    "-fx-text-fill: #ffffff;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-background-radius: 6;" +
-                    "-fx-padding: 6 14 6 14;" +
-                    "-fx-cursor: hand;";
-
-    public static final String DANGER_BTN_STYLE =
-            "-fx-background-color: " + DANGER_RED + ";" +
-                    "-fx-text-fill: #ffffff;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-background-radius: 6;" +
-                    "-fx-padding: 6 14 6 14;" +
-                    "-fx-cursor: hand;";
+    public static final String CARD_STYLE =
+            "-fx-background-color: " + SURFACE_WHITE + ";" +
+                    "-fx-border-color: " + BORDER_DARK + ";" +
+                    "-fx-border-width: 1;" +
+                    "-fx-border-radius: 14;" +
+                    "-fx-background-radius: 14;";
 
     private UiTheme() {
+    }
+
+    private static String navStyle(String backgroundColor, String textColor) {
+        return "-fx-background-color: " + backgroundColor + ";" +
+                "-fx-text-fill: " + textColor + ";" +
+                "-fx-font-size: 13px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 6;" +
+                "-fx-padding: 8 12 8 12;" +
+                "-fx-cursor: hand;";
+    }
+
+    private static String buttonStyle(String backgroundColor) {
+        return "-fx-background-color: " + backgroundColor + ";" +
+                "-fx-text-fill: #ffffff;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 6;" +
+                "-fx-padding: 6 14 6 14;" +
+                "-fx-cursor: hand;";
     }
 
     public static Button createPrimaryButton(String text) {
@@ -96,26 +90,21 @@ public final class UiTheme {
         return header;
     }
 
-    public static ComboBox<Storage> createStorageComboBox(ObservableList<Storage> storages) {
-        ComboBox<Storage> combo = new ComboBox<>(storages);
-        combo.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Storage s) {
-                return s == null ? "" : s.getName() + " (" + s.getLocation() + ")";
-            }
+    public static Label createFieldLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-text-fill: " + TEXT_MUTED + "; -fx-font-size: 12px;");
+        return label;
+    }
 
-            @Override
-            public Storage fromString(String string) {
-                return null;
-            }
-        });
-        combo.setCellFactory(lv -> new ListCell<>() {
-            @Override
-            protected void updateItem(Storage s, boolean empty) {
-                super.updateItem(s, empty);
-                setText(empty || s == null ? null : s.getName() + " (" + s.getLocation() + ")");
-            }
-        });
-        return combo;
+    public static ComboBox<Storage> createStorageComboBox(ObservableList<Storage> storages) {
+        return new ComboBox<>(storages);
+    }
+
+    public static void showInfo(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }

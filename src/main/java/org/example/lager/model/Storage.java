@@ -1,6 +1,7 @@
 package org.example.lager.model;
 
 public class Storage {
+
     private int id;
     private String location;
     private String name;
@@ -17,6 +18,10 @@ public class Storage {
         this.id = id;
         this.location = location;
         this.name = name;
+    }
+
+    public String getDisplayName() {
+        return name + " (" + location + ")";
     }
 
     public int getId() {
@@ -45,8 +50,6 @@ public class Storage {
 
     @Override
     public String toString() {
-        return "Storage{id=" + id +
-                ", location='" + location + '\'' +
-                ", name='" + name + '\'' + '}';
+        return getDisplayName();
     }
 }

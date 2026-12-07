@@ -1,20 +1,25 @@
 package org.example.lager.model;
 
 public class Item {
+
     private int id;
     private String name;
     private int quantity;
     private Storage storage;
-    private int MinInventory;
+    private int minInventory;
 
     public Item() {
     }
 
-    public Item(String name, int quantity, Storage storage, int MinInventory) {
+    public Item(String name, int quantity, Storage storage, int minInventory) {
         this.name = name;
         this.quantity = quantity;
         this.storage = storage;
-        this.MinInventory = MinInventory;
+        this.minInventory = minInventory;
+    }
+
+    public boolean isBelowMinInventory() {
+        return quantity < minInventory;
     }
 
     public int getId() {
@@ -50,11 +55,11 @@ public class Item {
     }
 
     public int getMinInventory() {
-        return MinInventory;
+        return minInventory;
     }
 
     public void setMinInventory(int minInventory) {
-        MinInventory = minInventory;
+        this.minInventory = minInventory;
     }
 
     @Override
@@ -63,6 +68,6 @@ public class Item {
                 ", name='" + name + '\'' +
                 ", quantity=" + quantity +
                 ", storage=" + storage +
-                ", MinInventory=" + MinInventory + '}';
+                ", minInventory=" + minInventory + '}';
     }
 }

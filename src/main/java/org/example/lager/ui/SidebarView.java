@@ -7,6 +7,8 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public class SidebarView extends VBox {
@@ -17,9 +19,7 @@ public class SidebarView extends VBox {
         STORAGES
     }
 
-    private final Button overviewBtn;
-    private final Button itemsBtn;
-    private final Button storagesBtn;
+    private final Map<Page, Button> navButtons = new EnumMap<>(Page.class);
     private Page activePage = Page.OVERVIEW;
 
     public SidebarView(Consumer<Page> onNavigate) {
@@ -37,34 +37,35 @@ public class SidebarView extends VBox {
         sectionLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #bdbdbd;");
         sectionLabel.setPadding(new Insets(8, 0, 2, 6));
 
-        overviewBtn = createNavButton("Overview", Page.OVERVIEW, onNavigate);
-        itemsBtn = createNavButton("Items", Page.ITEMS, onNavigate);
-        storagesBtn = createNavButton("Storages", Page.STORAGES, onNavigate);
+        navButtons.put(Page.OVERVIEW, createNavButton("Overview", Page.OVERVIEW, onNavigate));
+        navButtons.put(Page.ITEMS, createNavButton("Items", Page.ITEMS, onNavigate));
+        navButtons.put(Page.STORAGES, createNavButton("Storages", Page.STORAGES, onNavigate));
 
-        getChildren().addAll(brandHeader, sectionLabel, overviewBtn, itemsBtn, storagesBtn);
+        getChildren().addAll(brandHeader, sectionLabel);
+        getChildren().addAll(navButtons.values());
         setActivePage(Page.OVERVIEW);
     }
 
     public void setActivePage(Page page) {
         this.activePage = page;
-        overviewBtn.setStyle(page == Page.OVERVIEW ? UiTheme.NAV_ACTIVE_STYLE : UiTheme.NAV_IDLE_STYLE);
-        itemsBtn.setStyle(page == Page.ITEMS ? UiTheme.NAV_ACTIVE_STYLE : UiTheme.NAV_IDLE_STYLE);
-        storagesBtn.setStyle(page == Page.STORAGES ? UiTheme.NAV_ACTIVE_STYLE : UiTheme.NAV_IDLE_STYLE);
+        navButtons.forEach((buttonPage, button) ->
+                button.setStyle(buttonPage == page ? UiTheme.NAV_ACTIVE_STYLE : UiTheme.NAV_IDLE_STYLE));
     }
 
     private Button createNavButton(String text, Page targetPage, Consumer<Page> onNavigate) {
-        Button btn = new Button(text);
-        btn.setMaxWidth(Double.MAX_VALUE);
-        btn.setAlignment(Pos.CENTER_LEFT);
-        btn.setStyle(UiTheme.NAV_IDLE_STYLE);
+        Button button = new Button(text);
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setAlignment(Pos.CENTER_LEFT);
+        button.setStyle(UiTheme.NAV_IDLE_STYLE);
 
-        btn.setOnAction(e -> onNavigate.accept(targetPage));
-        btn.setOnMouseEntered(e -> {
+        button.setOnAction(e -> onNavigate.accept(targetPage));
+
+        button.setOnMouseEntered(e -> {
             if (activePage != targetPage) {
-                btn.setStyle(UiTheme.NAV_HOVER_STYLE);
+                button.setStyle(UiTheme.NAV_HOVER_STYLE);
             }
         });
-        btn.setOnMouseExited(e -> setActivePage(activePage));
-        return btn;
+        button.setOnMouseExited(e -> setActivePage(activePage));
+        return button;
     }
 }

@@ -6,7 +6,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -28,9 +27,13 @@ public class StoragesView extends VBox {
 
     private final ObservableList<Storage> storageList = FXCollections.observableArrayList();
     private final TableView<Storage> table = new TableView<>(storageList);
+
+    private final TextField newNameField = new TextField();
+    private final TextField newLocationField = new TextField();
+
     private final TextField editNameField = new TextField();
     private final TextField editLocationField = new TextField();
-    private Storage selectedStorageForEdit;
+    private Storage storageInEditor;
 
     public StoragesView(StorageRepository storageRepository, Runnable onDataChanged) {
         this.storageRepository = storageRepository;
@@ -38,17 +41,13 @@ public class StoragesView extends VBox {
 
         setStyle("-fx-background-color: " + UiTheme.MAIN_BG + ";");
 
-        HBox header = UiTheme.createPageHeader("Storages");
-        HBox createRow = createAddStorageForm();
         configureTable();
-        HBox editBar = createEditStorageBar();
-
-        VBox content = new VBox(14, createRow, table, editBar);
+        VBox content = new VBox(14, createAddStorageForm(), table, createEditStorageBar());
         content.setPadding(new Insets(20, 24, 20, 24));
         content.setStyle("-fx-background-color: " + UiTheme.MAIN_BG + ";");
         VBox.setVgrow(content, Priority.ALWAYS);
 
-        getChildren().addAll(header, content);
+        getChildren().addAll(UiTheme.createPageHeader("Storages"), content);
     }
 
     public void setStorages(List<Storage> storages) {
@@ -56,128 +55,129 @@ public class StoragesView extends VBox {
     }
 
     private HBox createAddStorageForm() {
-        TextField newNameField = new TextField();
         newNameField.setPromptText("Storage Name");
-
-        TextField newLocationField = new TextField();
         newLocationField.setPromptText("Location");
 
-        Button addBtn = UiTheme.createPrimaryButton("Add Storage");
-        addBtn.setOnAction(e -> {
-            String name = newNameField.getText().trim();
-            String location = newLocationField.getText().trim();
-            if (name.isEmpty() || location.isEmpty()) {
-                showAlert("Validation Error", "Please enter both name and location.");
-                return;
-            }
-            Storage s = new Storage();
-            s.setName(name);
-            s.setLocation(location);
-            if (storageRepository.insert(s)) {
-                newNameField.clear();
-                newLocationField.clear();
-                onDataChanged.run();
-            }
-        });
+        Button addButton = UiTheme.createPrimaryButton("Add Storage");
+        addButton.setOnAction(e -> handleAddStorage());
 
-        HBox row = new HBox(8, newNameField, newLocationField, addBtn);
+        HBox row = new HBox(8, newNameField, newLocationField, addButton);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
+    }
+
+    private void handleAddStorage() {
+        String name = newNameField.getText().trim();
+        String location = newLocationField.getText().trim();
+        if (name.isEmpty() || location.isEmpty()) {
+            UiTheme.showInfo("Validation Error", "Please enter both name and location.");
+            return;
+        }
+
+        Storage newStorage = new Storage(location, name);
+        if (storageRepository.insert(newStorage)) {
+            newNameField.clear();
+            newLocationField.clear();
+            onDataChanged.run();
+        }
     }
 
     private void configureTable() {
         table.setStyle("-fx-background-color: transparent; -fx-table-cell-border-color: transparent;");
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        TableColumn<Storage, Number> idCol = new TableColumn<>("ID");
-        idCol.setPrefWidth(65);
-        idCol.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getId()));
+        TableColumn<Storage, Number> idColumn = new TableColumn<>("ID");
+        idColumn.setPrefWidth(65);
+        idColumn.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getId()));
 
-        TableColumn<Storage, String> nameCol = new TableColumn<>("Name");
-        nameCol.setPrefWidth(220);
-        nameCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
+        TableColumn<Storage, String> nameColumn = new TableColumn<>("Name");
+        nameColumn.setPrefWidth(220);
+        nameColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getName()));
 
-        TableColumn<Storage, String> locCol = new TableColumn<>("Location");
-        locCol.setPrefWidth(280);
-        locCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getLocation()));
+        TableColumn<Storage, String> locationColumn = new TableColumn<>("Location");
+        locationColumn.setPrefWidth(280);
+        locationColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getLocation()));
 
-        TableColumn<Storage, Void> editCol = new TableColumn<>("Action");
-        editCol.setPrefWidth(110);
-        editCol.setCellFactory(col -> new TableCell<>() {
-            private final Button editBtn = UiTheme.createPrimaryButton("Edit");
+        table.getColumns().addAll(idColumn, nameColumn, locationColumn, createEditColumn());
+
+        table.getSelectionModel().selectedItemProperty().addListener((observable, oldSelection, newSelection) -> {
+            if (newSelection != null) {
+                loadIntoEditor(newSelection);
+            }
+        });
+    }
+
+    private TableColumn<Storage, Void> createEditColumn() {
+        TableColumn<Storage, Void> column = new TableColumn<>("Action");
+        column.setPrefWidth(110);
+        column.setCellFactory(col -> new TableCell<>() {
+            private final Button editButton = UiTheme.createPrimaryButton("Edit");
 
             {
-                editBtn.setOnAction(e -> loadStorageIntoEditor(getTableView().getItems().get(getIndex())));
+                editButton.setOnAction(e -> loadIntoEditor(getTableView().getItems().get(getIndex())));
             }
 
             @Override
             protected void updateItem(Void unused, boolean empty) {
                 super.updateItem(unused, empty);
-                setGraphic(empty ? null : editBtn);
+                setGraphic(empty ? null : editButton);
             }
         });
-
-        table.getColumns().addAll(idCol, nameCol, locCol, editCol);
-        table.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal != null) {
-                loadStorageIntoEditor(newVal);
-            }
-        });
+        return column;
     }
 
     private HBox createEditStorageBar() {
         editNameField.setPromptText("Name");
         editLocationField.setPromptText("Location");
 
-        Button saveBtn = UiTheme.createPrimaryButton("Save Changes");
-        saveBtn.setOnAction(e -> {
-            if (selectedStorageForEdit == null) {
-                showAlert("Selection", "Select a storage to edit.");
-                return;
-            }
-            String name = editNameField.getText().trim();
-            String location = editLocationField.getText().trim();
-            if (name.isEmpty() || location.isEmpty()) {
-                showAlert("Validation Error", "Name and location cannot be empty.");
-                return;
-            }
-            selectedStorageForEdit.setName(name);
-            selectedStorageForEdit.setLocation(location);
-            if (storageRepository.update(selectedStorageForEdit)) {
-                onDataChanged.run();
-            }
-        });
+        Button saveButton = UiTheme.createPrimaryButton("Save Changes");
+        saveButton.setOnAction(e -> handleSaveChanges());
 
-        Button deleteBtn = UiTheme.createDangerButton("Delete Storage");
-        deleteBtn.setOnAction(e -> {
-            if (selectedStorageForEdit == null) {
-                showAlert("Selection", "Select a storage to delete.");
-                return;
-            }
-            if (storageRepository.delete(selectedStorageForEdit.getId())) {
-                selectedStorageForEdit = null;
-                editNameField.clear();
-                editLocationField.clear();
-                onDataChanged.run();
-            }
-        });
+        Button deleteButton = UiTheme.createDangerButton("Delete Storage");
+        deleteButton.setOnAction(e -> handleDeleteStorage());
 
-        HBox bar = new HBox(8, new Label("Edit Storage:"), editNameField, editLocationField, saveBtn, deleteBtn);
+        HBox bar = new HBox(8, new Label("Edit Storage:"), editNameField, editLocationField, saveButton, deleteButton);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
 
-    private void loadStorageIntoEditor(Storage storage) {
-        this.selectedStorageForEdit = storage;
+    private void loadIntoEditor(Storage storage) {
+        this.storageInEditor = storage;
         editNameField.setText(storage.getName());
         editLocationField.setText(storage.getLocation());
     }
 
-    private void showAlert(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+    private void handleSaveChanges() {
+        if (storageInEditor == null) {
+            UiTheme.showInfo("Selection", "Select a storage to edit.");
+            return;
+        }
+
+        String name = editNameField.getText().trim();
+        String location = editLocationField.getText().trim();
+        if (name.isEmpty() || location.isEmpty()) {
+            UiTheme.showInfo("Validation Error", "Name and location cannot be empty.");
+            return;
+        }
+
+        storageInEditor.setName(name);
+        storageInEditor.setLocation(location);
+        if (storageRepository.update(storageInEditor)) {
+            onDataChanged.run();
+        }
+    }
+
+    private void handleDeleteStorage() {
+        if (storageInEditor == null) {
+            UiTheme.showInfo("Selection", "Select a storage to delete.");
+            return;
+        }
+
+        if (storageRepository.delete(storageInEditor.getId())) {
+            storageInEditor = null;
+            editNameField.clear();
+            editLocationField.clear();
+            onDataChanged.run();
+        }
     }
 }
